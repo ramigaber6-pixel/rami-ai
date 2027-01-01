@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAMI GABER FOR AI SUPPORT</title>
+<style>
+:root{--line:rgba(255,255,255,.12);--gold:#ffcb66}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b0d1a radial-gradient(90% 45% at 50% 0,#3b2a6e 0,transparent 100%) no-repeat;color:#f4f2fb;font-family:system-ui,sans-serif;line-height:1.6}
+main{max-width:480px;margin:auto;padding:28px 16px 40px}
+h1{direction:ltr;text-align:center;margin:0;font-size:2.1rem;line-height:1.15;letter-spacing:.02em;background:linear-gradient(90deg,#ffcb66,#ff8f70,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 small{display:block;font-size:.8rem;letter-spacing:.35em;color:#cfc9ee}
+.sub{text-align:center;font-size:1.25rem;font-weight:700;margin:16px 0 4px}
+.hint{text-align:center;opacity:.7;margin:0 0 14px}
+.steps{display:flex;gap:8px;margin:0 0 16px;padding:0;list-style:none;text-align:center;font-size:.85rem}
+.steps li{flex:1;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
+.steps b{display:block;color:var(--gold);font-size:1.1rem}
+section{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#12152a;color:inherit;font:inherit}
+#files{border:2px dashed #8f74d9;padding:22px 12px;text-align:center}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button,input::file-selector-button{border:0;border-radius:10px;font:700 .95rem system-ui;cursor:pointer}
+input::file-selector-button{padding:7px 12px;margin-inline-end:10px;background:#2c3157;color:#fff}
+button{width:100%;margin-top:14px;padding:14px;background:linear-gradient(90deg,#ffcb66,#ff8f70);color:#1c1330}
+#plan,.it button{background:#2c3157;color:#fff}
+button:disabled{opacity:.45}
+.it{display:flex;gap:8px;align-items:center;margin-top:8px}.it img{width:52px;height:52px;object-fit:cover;border-radius:10px}.it input{flex:1;min-width:0}.it button{width:38px;margin:0;padding:8px 0}
+canvas,video{display:block;width:100%;max-width:270px;margin:16px auto 0;border-radius:16px;background:#000}
+#user{display:flex;justify-content:center;margin-bottom:14px}
+footer{text-align:center;opacity:.6;font-size:.85rem;margin-top:20px}
+[hidden]{display:none!important}
+#msg{text-align:center;min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+<div id="user" hidden></div>
+<h1>RAMI GABER<small>FOR AI SUPPORT</small></h1>
+<p class="sub">حوّل صورك لفيديو في دقايق</p>
+<p class="hint">ببلاش، والفيديو بيتعمل على جهازك</p>
+<ol class="steps"><li><b>1</b>ارفع صورك</li><li><b>2</b>رتب واكتب</li><li><b>3</b>احفظ الفيديو</li></ol>
+<section>
+<label for="files">الصور (لحد 10)</label>
+<input id="files" type="file" accept="image/*" multiple>
+<label for="desc">اوصف الفيديو اللي عاوزه</label>
+<textarea id="desc" rows="3" placeholder="مثال: إعلان لمطعم، ابدأ بالواجهة وبعدين الأكل وفي الآخر العرض"></textarea>
+<button id="plan" type="button">رتب الصور واكتب الكلام</button>
+<div id="list"></div>
+<label for="title">العنوان</label>
+<input id="title" maxlength="40" placeholder="مثال: عرض الأسبوع">
+<label for="foot">سطر تحت (اختياري)</label>
+<input id="foot" maxlength="40" placeholder="مثال: للطلب كلمنا">
+<label for="sec">مدة كل صورة</label>
+<select id="sec"><option value="2">ثانيتين</option><option value="3" selected>3 ثواني</option><option value="5">5 ثواني</option></select>
+<label for="mus">الموسيقى</label>
+<select id="mus"><option value="calm">هادية</option><option value="happy">مبهجة</option><option value="">من غير</option></select>
+<label for="voice">صوتك (اختياري): سجل الكلام وارفع الملف</label>
+<input id="voice" type="file" accept="audio/*">
+<button id="go">اعمل الفيديو</button>
+<p id="msg" role="status"></p>
+<canvas id="cv" width="720" height="1280" hidden></canvas>
+<video id="out" controls playsinline hidden></video>
+<button id="save" hidden>حفظ الفيديو</button>
+</section>
+<footer>© 2027 RAMI GABER FOR AI SUPPORT</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// ضع Client ID بتاع Google هنا لتشغيل تسجيل الدخول على موقعك
+const GOOGLE_CLIENT_ID='';
+if(GOOGLE_CLIENT_ID){
+  const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';
+  sc.onload=()=>{
+    google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID,callback:r=>{
+      const b=r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+      const u=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))));
+      $('user').textContent='أهلاً '+u.name;
+    }});
+    $('user').hidden=false;google.accounts.id.renderButton($('user'),{theme:'filled_black',shape:'pill'});
+  };
+  document.head.append(sc);
+}
+const cv=$('cv'),g=cv.getContext('2d');
+let blob=null,ext='webm',url=null,downloads=null;
+let sample=null,items=[];
+if(window.claude){claude.use('downloads').then(d=>downloads=d);claude.use('sample').then(x=>sample=x)}
+
+function render(){
+  $('list').replaceChildren(...items.map((it,i)=>{
+    const d=document.createElement('div');d.className='it';
+    const im=document.createElement('img');im.src=it.img.src;im.alt='صورة '+(i+1);
+    const c=document.createElement('input');c.value=it.cap;c.placeholder='كلام الصورة';c.setAttribute('aria-label','كلام الصورة '+(i+1));c.oninput=()=>it.cap=c.value;
+    const move=(t,k,label)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',label);b.disabled=!items[i+k];b.onclick=()=>{[items[i],items[i+k]]=[items[i+k],items[i]];render()};return b};
+    d.append(im,c,move('▲',-1,'لفوق'),move('▼',1,'لتحت'));return d;
+  }));
+}
+let loading=Promise.resolve();
+$('files').onchange=()=>{loading=(async()=>{
+  try{items=(await Promise.all([...$('files').files].slice(0,10).map(load))).map(img=>({img,cap:''}));render()}
+  catch(e){items=[];render();$('msg').textContent='في صورة مش مقروءة. جرّب JPG أو PNG.'}
+})()};
+const small=img=>new Promise(r=>{const c=document.createElement('canvas'),s=Math.min(1,512/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(r,'image/jpeg',.8)});
+
+$('plan').onclick=async()=>{
+  await loading;
+  const desc=$('desc').value.trim();
+  if(!items.length||!desc){$('msg').textContent='ارفع الصور واكتب الوصف الأول.';return}
+  const manual='الترتيب الذكي مش متاح دلوقتي. رتب بالأسهم واكتب الكلام بنفسك.';
+  if(!sample){$('msg').textContent=manual;return}
+  $('plan').disabled=$('go').disabled=true;$('msg').textContent='بيرتب الصور…';
+  try{
+    const lim=await sample.limits();
+    if(!lim.images){$('msg').textContent=manual}else{
+      const res=await sample.json('These '+items.length+' photos (numbered from 0 in the order attached) are for a short vertical video. The user description: '+desc+'\nPick the best order following the description, and write a very short caption (max 6 words) per photo in the language of the description. Do not invent prices or facts. Reply with JSON only: {"slides":[{"i":0,"caption":""}]}',{images:await Promise.all(items.map(x=>small(x.img)))});
+      const seen=new Set(),next=[];
+      for(const s of res.slides||[]){if(items[s.i]&&!seen.has(s.i)){seen.add(s.i);next.push({img:items[s.i].img,cap:String(s.caption||'').slice(0,40)})}}
+      items.forEach((x,i)=>{if(!seen.has(i))next.push(x)});
+      items=next;render();$('msg').textContent='راجع الترتيب والكلام وعدّل اللي تحبه.';
+    }
+  }catch(e){$('msg').textContent=manual}
+  $('plan').disabled=$('go').disabled=false;
+};
+
+function music(ac,out,style,secs,vol){
+  const notes=style==='happy'?[523,659,784,659,587,740,880,740]:[262,330,392,330,220,262,330,262];
+  const step=style==='happy'?.25:.5,t0=ac.currentTime+.05;
+  for(let n=0;n*step<secs;n++){
+    const o=ac.createOscillator(),a=ac.createGain(),t=t0+n*step;
+    o.type='triangle';o.frequency.value=notes[n%notes.length];
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.02);a.gain.exponentialRampToValueAtTime(.001,t+step*.95);
+    o.connect(a).connect(out);o.start(t);o.stop(t+step);
+  }
+}
+
+const load=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=no;i.src=u});
+
+function text(t,y,size){
+  if(!t)return;
+  g.direction='rtl';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold '+size+'px system-ui,sans-serif';
+  const w=Math.min(g.measureText(t).width,640);
+  g.fillStyle='rgba(0,0,0,.6)';g.fillRect(360-w/2-24,y-size*.8,w+48,size*1.6);
+  g.fillStyle='#fff';g.fillText(t,360,y,640);
+}
+function frame(img,p){
+  g.fillStyle='#000';g.fillRect(0,0,720,1280);
+  const s=Math.min(720/img.width,1280/img.height)*(1+.08*p);
+  g.globalAlpha=Math.min(1,p*6);
+  g.drawImage(img,(720-img.width*s)/2,(1280-img.height*s)/2,img.width*s,img.height*s);
+  g.globalAlpha=1;
+  text($('title').value.trim(),140,56);
+  text($('foot').value.trim(),1140,42);
+}
+
+$('go').onclick=async()=>{
+  if(!$('files').files.length){$('msg').textContent='اختار صورة واحدة على الأقل.';return}
+  if(!window.MediaRecorder||!cv.captureStream){$('msg').textContent='المتصفح ده مش بيدعم عمل الفيديو. جرّب Chrome أو Safari حديث.';return}
+  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();ac.resume();
+  $('go').disabled=$('plan').disabled=true;$('out').hidden=$('save').hidden=true;
+  try{
+    await loading;
+    if(!items.length)throw 0;
+    const list=items.slice(),imgs=list.map(x=>x.img);
+    const vf=$('voice').files[0];
+    const voice=vf?await ac.decodeAudioData(await vf.arrayBuffer()):null;
+    const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    ext=type&&type.startsWith('video/mp4')?'mp4':'webm';
+    cv.hidden=false;frame(imgs[0],0);
+    const style=$('mus').value,stream=cv.captureStream(30),dest=ac.createMediaStreamDestination();
+    if(style||voice)stream.addTrack(dest.stream.getAudioTracks()[0]);
+    const rec=new MediaRecorder(stream,type?{mimeType:type}:{}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    const done=new Promise(r=>rec.onstop=r);
+    const dur=Math.max($('sec').value*1000,voice?voice.duration*1000/imgs.length:0);
+    $('msg').textContent='بيعمل الفيديو… سيب الصفحة مفتوحة.';
+    rec.start();
+    if(style)music(ac,dest,style,dur*imgs.length/1000,voice?.04:.15);
+    if(voice){const src=ac.createBufferSource();src.buffer=voice;src.connect(dest);src.start()}
+    await new Promise(r=>{
+      const t0=performance.now();
+      (function tick(now){
+        const t=Math.max(0,now-t0),n=Math.floor(t/dur);
+        if(n>=imgs.length)return r();
+        frame(imgs[n],(t%dur)/dur);text(list[n].cap.trim(),1010,46);requestAnimationFrame(tick);
+      })(t0);
+    });
+    rec.stop();await done;
+    blob=new Blob(parts,{type:rec.mimeType||type});
+    if(url)URL.revokeObjectURL(url);
+    url=URL.createObjectURL(blob);
+    $('out').src=url;$('out').hidden=$('save').hidden=false;cv.hidden=true;
+    $('msg').textContent='الفيديو جاهز.';
+  }catch(e){$('msg').textContent='حصلت مشكلة. جرّب صور JPG أو PNG وملف صوت MP3 أو M4A.';cv.hidden=true}
+  ac.close();
+  $('go').disabled=$('plan').disabled=false;
+};
+
+$('save').onclick=async()=>{
+  const filename='rami-video.'+ext;
+  if(downloads){
+    try{await downloads.save({filename,data:blob})}
+    catch(e){$('msg').textContent='الحفظ ماتمش.'}
+  }else{
+    const a=document.createElement('a');a.href=url;a.download=filename;a.click();
+  }
+};
+</script>
+</body>
+</html>
