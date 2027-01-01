@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كرتون | RAMI GABER FOR AI SUPPORT</title>
+<style>
+:root{--line:rgba(255,255,255,.12);--gold:#ffcb66}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0b0d1a radial-gradient(90% 45% at 50% 0,#3b2a6e 0,transparent 100%) no-repeat;color:#f4f2fb;font-family:system-ui,sans-serif;line-height:1.6}
+main{max-width:480px;margin:auto;padding:28px 16px 40px}
+h1{direction:ltr;text-align:center;margin:0;font-size:2.1rem;line-height:1.15;letter-spacing:.02em;background:linear-gradient(90deg,#ffcb66,#ff8f70,#c79bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 small{display:block;font-size:.8rem;letter-spacing:.35em;color:#cfc9ee}
+.sub{text-align:center;font-size:1.25rem;font-weight:700;margin:16px 0 4px}
+.hint{text-align:center;opacity:.7;margin:0 0 14px}
+.steps{display:flex;gap:8px;margin:0 0 16px;padding:0;list-style:none;text-align:center;font-size:.85rem}
+.steps li{flex:1;padding:8px 4px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04)}
+.steps b{display:block;color:var(--gold);font-size:1.1rem}
+section{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+label{display:block;margin:14px 0 6px;font-weight:600}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#12152a;color:inherit;font:inherit}
+#files{border:2px dashed #8f74d9;padding:22px 12px;text-align:center}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button,input::file-selector-button{border:0;border-radius:10px;font:700 .95rem system-ui;cursor:pointer}
+input::file-selector-button{padding:7px 12px;margin-inline-end:10px;background:#2c3157;color:#fff}
+button{width:100%;margin-top:14px;padding:14px;background:linear-gradient(90deg,#ffcb66,#ff8f70);color:#1c1330}
+#plan,.it button{background:#2c3157;color:#fff}
+button:disabled{opacity:.45}
+.it{display:flex;gap:8px;align-items:center;margin-top:8px}.it img{width:52px;height:52px;object-fit:cover;border-radius:10px}.it input{flex:1;min-width:0}.it button{width:38px;margin:0;padding:8px 0}
+canvas,video{display:block;width:100%;max-width:270px;margin:16px auto 0;border-radius:16px;background:#000}
+#user{display:flex;justify-content:center;margin-bottom:14px}
+footer{text-align:center;opacity:.6;font-size:.85rem;margin-top:20px}
+[hidden]{display:none!important}
+#msg{text-align:center;min-height:1.6em}
+</style>
+</head>
+<body>
+<main>
+<h1>RAMI GABER<small>FOR AI SUPPORT</small></h1>
+<p class="sub">اعمل كرتون بيتكلم</p>
+<p class="hint"><a href="index.html" style="color:var(--gold)">رجوع لفيديو الصور</a></p>
+<section>
+<label for="bg">المكان</label>
+<select id="bg"><option value="desert">الأهرامات</option><option value="park">الحديقة</option><option value="shop">المحل</option></select>
+<label for="lines">الكلام: كل سطر جملة (البنت تبدأ وبعدين الروبوت)</label>
+<textarea id="lines" rows="4" maxlength="300">أهلاً! عندنا عرض جديد
+بجد؟ قوليلي إيه هو
+خصم على كل حاجة
+يلا بينا!</textarea>
+<label for="mus">الموسيقى</label>
+<select id="mus"><option value="happy">مبهجة</option><option value="calm">هادية</option><option value="">من غير</option></select>
+<label for="voice">صوتكم (اختياري): ارفع تسجيل</label>
+<input id="voice" type="file" accept="audio/*">
+<button id="go">اعمل الكرتون</button>
+<p id="msg" role="status"></p>
+<canvas id="cv" width="720" height="1280"></canvas>
+<video id="out" controls playsinline hidden></video>
+<button id="save" hidden>حفظ الفيديو</button>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
+let url=null,ext='mp4';
+const el=(c,x,y,rx,ry=rx)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+const box=(c,x,y,w,h,r=0)=>{g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+const poly=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.fill()};
+const limb=(c,w,x1,y1,x2,y2)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+function back(k,t){
+  const sky=g.createLinearGradient(0,0,0,900);
+  sky.addColorStop(0,k==='shop'?'#5b3f8c':'#5fb3f0');sky.addColorStop(1,k==='desert'?'#ffd9a0':'#dff3ff');
+  g.fillStyle=sky;g.fillRect(0,0,720,1280);
+  if(k!=='shop'){el('#ffe27a',590,170,70);for(let i=0;i<3;i++){const x=(i*290+t*18)%900-90,y=110+i*90;el('#fff',x,y,70,30);el('#fff',x+45,y-18,45,30)}}
+  if(k==='desert'){poly('#d99a4e',[[40,850],[300,440],[560,850]]);poly('#b97b36',[[300,440],[560,850],[380,850]]);poly('#c98a42',[[430,850],[590,600],[750,850]]);box('#f0c27b',0,840,720,440)}
+  else if(k==='park'){box('#6cc26a',0,840,720,440);for(const x of[90,630]){box('#8a5a36',x-18,660,36,200);el('#3f9b52',x,620,105,120)}}
+  else{box('#f3e3c3',60,300,600,560,20);for(let i=0;i<8;i++)box(i%2?'#fff':'#e4575a',60+i*75,300,75,90);box('#7fd0e8',110,470,200,250,14);box('#9a6038',430,500,150,360,14);box('#b9a38a',0,860,720,420)}
+}
+function eyes(x,y,t,c){const h=t%3.2<.12?2:14;el(c,x-32,y,11,h);el(c,x+32,y,11,h)}
+function mouth(x,y,talk,t,c){el(c,x,y,22,talk?6+Math.abs(Math.sin(t*13))*18:4)}
+function girl(x,t,talk){
+  const y=900+Math.sin(t*(talk?7:2.5))*(talk?9:4),a=talk?Math.sin(t*6)*45:0;
+  el('rgba(0,0,0,.18)',x,1095,90,16);
+  limb('#33508a',36,x-28,y+60,x-32,1075);limb('#33508a',36,x+28,y+60,x+32,1075);
+  el('#4a2c1f',x,y-190,112,125);
+  limb('#f2b93b',30,x-55,y-70,x-110,y+20);limb('#f2b93b',30,x+55,y-70,x+115,y-20-a);
+  el('#c98b62',x-110,y+22,17);el('#c98b62',x+115,y-22-a,17);
+  box('#f2b93b',x-65,y-105,130,180,40);
+  el('#c98b62',x,y-180,86,92);box('#d9444f',x-82,y-268,164,24,12);
+  eyes(x,y-190,t,'#2b1a12');mouth(x,y-135,talk,t,'#8e2f3a');
+}
+function robot(x,t,talk){
+  const y=890+Math.sin(t*(talk?8:3)+2)*(talk?12:6),a=talk?Math.sin(t*5)*50:0;
+  el('rgba(0,0,0,.18)',x,1095,90,16);
+  limb('#c9d4e3',32,x-30,y+60,x-35,1070);limb('#c9d4e3',32,x+30,y+60,x+35,1070);
+  limb('#c9d4e3',28,x-60,y-40,x-115,y-10-a);limb('#c9d4e3',28,x+60,y-40,x+110,y+30);
+  el('#2a7fd4',x-115,y-10-a,20);el('#2a7fd4',x+110,y+30,20);
+  box('#eef3fa',x-70,y-80,140,155,55);el('#2a7fd4',x,y-5,30);
+  limb('#c9d4e3',8,x,y-270,x,y-320);el(talk&&t%0.4<.2?'#ffcb66':'#2a7fd4',x,y-326,16);
+  box('#eef3fa',x-100,y-280,200,185,80);box('#14213d',x-76,y-246,152,120,48);
+  eyes(x,y-205,t+1.3,'#5ee7ff');mouth(x,y-155,talk,t,'#5ee7ff');
+}
+function bubble(text,right){
+  g.direction='rtl';g.font='bold 40px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const rows=[''];for(const w of text.split(/\s+/)){const n=(rows[rows.length-1]+' '+w).trim();if(g.measureText(n).width>540&&rows[rows.length-1])rows.push(w);else rows[rows.length-1]=n}
+  const h=rows.length*56+40,top=500-h;
+  box('#fff',50,top,620,h,36);const x=right?520:200;poly('#fff',[[x-30,499],[x+30,499],[x,550]]);
+  g.fillStyle='#1c1330';rows.forEach((r,i)=>g.fillText(r,360,top+48+i*56,580));
+}
+function frame(bg,lines,t,dur){
+  const n=Math.min(lines.length-1,Math.floor(t/dur)),who=n%2,enter=Math.max(0,1-t/1.2);
+  back(bg,t);girl(540+enter*300,t,who===0&&t>.3);robot(180-enter*300,t,who===1);
+  bubble(lines[n],who===0);
+}
+const idle=()=>frame($('bg').value,['أهلاً!'],2,3);
+$('bg').onchange=idle;idle();
+function music(ac,out,style,secs,vol){
+  const notes=style==='happy'?[523,659,784,659,587,740,880,740]:[262,330,392,330,220,262,330,262];
+  const step=style==='happy'?.25:.5,t0=ac.currentTime+.05;
+  for(let n=0;n*step<secs;n++){
+    const o=ac.createOscillator(),a=ac.createGain(),t=t0+n*step;
+    o.type='triangle';o.frequency.value=notes[n%notes.length];
+    a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.02);a.gain.exponentialRampToValueAtTime(.001,t+step*.95);
+    o.connect(a).connect(out);o.start(t);o.stop(t+step);
+  }
+}
+
+const load=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{ok(i)};i.onerror=no;i.src=u});
+
+$('go').onclick=async()=>{
+  const lines=$('lines').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);
+  if(!lines.length){$('msg').textContent='اكتب جملة واحدة على الأقل.';return}
+  if(!window.MediaRecorder||!cv.captureStream){$('msg').textContent='افتح الموقع من Chrome.';return}
+  const ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  $('go').disabled=true;cv.hidden=false;$('out').hidden=$('save').hidden=true;
+  try{
+    const vf=$('voice').files[0],voice=vf?await ac.decodeAudioData(await vf.arrayBuffer()):null;
+    const dur=Math.max(3,voice?voice.duration/lines.length:0),total=dur*lines.length,style=$('mus').value,bg=$('bg').value;
+    const stream=cv.captureStream(30),dest=ac.createMediaStreamDestination();
+    if(style||voice)stream.addTrack(dest.stream.getAudioTracks()[0]);
+    const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+    const rec=new MediaRecorder(stream,type?{mimeType:type}:{}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);const done=new Promise(r=>rec.onstop=r);
+    frame(bg,lines,0,dur);rec.start();$('msg').textContent='بيعمل الكرتون… سيب الصفحة مفتوحة.';
+    if(style)music(ac,dest,style,total,voice?.04:.1);
+    if(voice){const src=ac.createBufferSource();src.buffer=voice;src.connect(dest);src.start()}
+    await new Promise(r=>{const t0=performance.now();(function tick(now){const t=Math.max(0,now-t0)/1000;if(t>=total)return r();frame(bg,lines,t,dur);requestAnimationFrame(tick)})(t0)});
+    rec.stop();await done;
+    const blob=new Blob(parts,{type:rec.mimeType||type});ext=blob.type.includes('mp4')?'mp4':'webm';
+    if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
+    $('out').src=url;$('out').hidden=$('save').hidden=false;cv.hidden=true;$('msg').textContent='الكرتون جاهز.';
+  }catch(e){$('msg').textContent='حصلت مشكلة. جرّب تاني من غير ملف الصوت.'}
+  ac.close();$('go').disabled=false;
+};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=url;a.download='rami-cartoon.'+ext;a.click()};
+</script>
+</body>
+</html>
