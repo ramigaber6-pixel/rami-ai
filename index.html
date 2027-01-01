@@ -87,6 +87,8 @@ let blob=null,ext='webm',url=null,downloads=null;
 let sample=null,items=[];
 if(window.claude){claude.use('downloads').then(d=>downloads=d);claude.use('sample').then(x=>sample=x)}
 
+if(!window.claude)['desc','plan'].forEach(i=>$(i).hidden=true),document.querySelector('label[for=desc]').hidden=true;
+
 function render(){
   $('list').replaceChildren(...items.map((it,i)=>{
     const d=document.createElement('div');d.className='it';
@@ -134,7 +136,7 @@ function music(ac,out,style,secs,vol){
   }
 }
 
-const load=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=no;i.src=u});
+const load=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{ok(i)};i.onerror=no;i.src=u});
 
 function text(t,y,size){
   if(!t)return;
